@@ -16,11 +16,17 @@ from surepcio.timeline import (
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.surepcha.const import (
+    BATTERY_TYPE,
+    BATTERY_TYPE_CUSTOM,
+    BATTERY_TYPE_NIMH,
+    BATTERY_VOLTAGE_EMPTY,
+    BATTERY_VOLTAGE_FULL,
     DOMAIN,
     LOCATION_INSIDE,
     LOCATION_OUTSIDE,
     MANUAL_PROPERTIES,
     NAME,
+    OPTION_BATTERY,
     OPTION_DEVICES,
     OPTION_PROPERTIES,
 )
@@ -247,3 +253,67 @@ async def test_timeline_labels_are_ha_owned_and_resolved_without_new_events(
     event.movements[0].direction = DoorDirection.LEFT
     coordinator._publish_timeline(event)
     await capture("unknown-device-outside")
+
+
+@patch("custom_components.surepcha.PLATFORMS", [Platform.SENSOR])
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_battery_level_uses_configured_battery_type(
+    hass, mock_client, mock_config_entry, mock_devices, mock_pets, entity_registry
+):
+    """Battery level follows the chosen cell voltages; voltage is exposed as is."""
+    await initialize_entry(
+        hass, mock_client, mock_config_entry, mock_devices, mock_pets, history=[]
+    )
+    device = next(
+        device for device in mock_devices if device.product == ProductId.FEEDER_CONNECT
+    )
+    coordinator = mock_config_entry.runtime_data.coordinator
+    level_id = entity_registry.async_get_entity_id(
+        "sensor", DOMAIN, f"{device.id}-battery_level"
+    )
+    voltage_id = entity_registry.async_get_entity_id(
+        "sensor", DOMAIN, f"{device.id}-battery_voltage"
+    )
+    # 5.015 V over four cells is 1.254 V per cell.
+    assert hass.states.get(level_id).state == "13"
+    voltage = hass.states.get(voltage_id)
+    assert float(voltage.state) == 5.015
+    assert voltage.attributes["unit_of_measurement"] == "V"
+    assert voltage.attributes["voltage_per_battery"] == pytest.approx(1.254, abs=1e-3)
+
+    async def level_with(battery):
+        hass.config_entries.async_update_entry(
+            mock_config_entry,
+            options={**mock_config_entry.options, OPTION_BATTERY: battery},
+        )
+        coordinator.async_update_listeners()
+        await hass.async_block_till_done()
+        return hass.states.get(level_id).state
+
+    assert await level_with({BATTERY_TYPE: BATTERY_TYPE_NIMH}) == "51"
+    assert (
+        await level_with(
+            {
+                BATTERY_TYPE: BATTERY_TYPE_CUSTOM,
+                BATTERY_VOLTAGE_FULL: 1.45,
+                BATTERY_VOLTAGE_EMPTY: 1.15,
+            }
+        )
+        == "34"
+    )
+    # Invalid custom voltages fall back to the default scale.
+    assert (
+        await level_with(
+            {
+                BATTERY_TYPE: BATTERY_TYPE_CUSTOM,
+                BATTERY_VOLTAGE_FULL: 1.1,
+                BATTERY_VOLTAGE_EMPTY: 1.2,
+            }
+        )
+        == "13"
+    )
+
+    device.status.battery = None
+    coordinator.async_update_listeners()
+    await hass.async_block_till_done()
+    assert hass.states.get(voltage_id).state == "unknown"

@@ -42,6 +42,14 @@
       "rssi": {
         "name": "RSSI"
       },
+      "battery_voltage": {
+        "name": "Batterispänning",
+        "state_attributes": {
+          "voltage_per_battery": {
+            "name": "Spänning per batteri"
+          }
+        }
+      },
       "bowl_weight": {
         "name": "Skål {bowl} vikt"
       },
@@ -262,11 +270,13 @@
         "menu_options": {
           "manual_properties": "Manuella egenskaper",
           "timeline": "Hushållsuppdateringar",
+          "battery": "Batterityp",
           "devices": "Enheter"
         },
         "menu_option_descriptions": {
           "manual_properties": "Ange reservnamn som används för manuellt uppdaterad husdjursposition.",
           "timeline": "Ställ in hur ofta enheter och tidslinjehändelser uppdateras tillsammans.",
+          "battery": "Välj vilka batterier du använder så att batterinivåerna visas rätt.",
           "devices": "Välj en enhet och konfigurera dess åsidosatta inställningar."
         }
       },
@@ -285,6 +295,15 @@
           "timeline_polling_speed": "Uppdateringsintervall för hushållet (sekunder)"
         }
       },
+      "battery": {
+        "title": "Batterityp",
+        "description": "Batterinivån beräknas från spänningen per cell. Alkaliska använder 1,6 V som fullt och 1,2 V som tomt. Laddningsbara NiMH använder 1,4 V som fullt och 1,1 V som tomt. Välj Anpassad för att ange egna spänningar per cell; de används bara med Anpassad.",
+        "data": {
+          "battery_type": "Batterityp",
+          "battery_voltage_full": "Full spänning per cell",
+          "battery_voltage_empty": "Tom spänning per cell"
+        }
+      },
       "devices": {
         "title": "Välj enhet",
         "description": "Välj den enhet du vill konfigurera."
@@ -297,6 +316,18 @@
           "location_inside": "Inomhusplats",
           "location_outside": "Utomhusplats"
         }
+      }
+    },
+    "error": {
+      "invalid_battery_voltages": "Full spänning måste vara högre än tom spänning."
+    }
+  },
+  "selector": {
+    "battery_type": {
+      "options": {
+        "alkaline": "Alkaliska (standard)",
+        "nimh": "Laddningsbara NiMH",
+        "custom": "Anpassad"
       }
     }
   }

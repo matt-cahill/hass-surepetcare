@@ -42,6 +42,14 @@
       "rssi": {
         "name": "RSSI"
       },
+      "battery_voltage": {
+        "name": "Batteriespannung",
+        "state_attributes": {
+          "voltage_per_battery": {
+            "name": "Spannung pro Batterie"
+          }
+        }
+      },
       "bowl_weight": {
         "name": "Gewicht Napf {bowl}"
       },
@@ -262,11 +270,13 @@
         "menu_options": {
           "manual_properties": "Manuelle Eigenschaften",
           "timeline": "Haushaltsaktualisierungen",
+          "battery": "Batterietyp",
           "devices": "Geräte"
         },
         "menu_option_descriptions": {
           "manual_properties": "Lege die Ersatznamen fest, die für manuell aktualisierte Haustierpositionen verwendet werden.",
           "timeline": "Lege fest, wie oft Geräte und Zeitachsen-Ereignisse gemeinsam aktualisiert werden.",
+          "battery": "Wählen Sie die verwendeten Batterien, damit die Batteriestände korrekt angezeigt werden.",
           "devices": "Wähle ein Gerät und konfiguriere dessen Überschreibungen."
         }
       },
@@ -285,6 +295,15 @@
           "timeline_polling_speed": "Aktualisierungsintervall des Haushalts (Sekunden)"
         }
       },
+      "battery": {
+        "title": "Batterietyp",
+        "description": "Der Batteriestand wird aus der Spannung jeder Zelle berechnet. Alkaline verwendet 1,6 V als voll und 1,2 V als leer. Wiederaufladbare NiMH verwenden 1,4 V als voll und 1,1 V als leer. Wählen Sie Benutzerdefiniert, um eigene Spannungen pro Zelle festzulegen; sie gelten nur mit Benutzerdefiniert.",
+        "data": {
+          "battery_type": "Batterietyp",
+          "battery_voltage_full": "Volle Spannung pro Zelle",
+          "battery_voltage_empty": "Leere Spannung pro Zelle"
+        }
+      },
       "devices": {
         "title": "Gerät wählen",
         "description": "Wähle das Gerät aus, das du konfigurieren möchtest."
@@ -297,6 +316,18 @@
           "location_inside": "Standort drinnen",
           "location_outside": "Standort draußen"
         }
+      }
+    },
+    "error": {
+      "invalid_battery_voltages": "Die volle Spannung muss höher als die leere Spannung sein."
+    }
+  },
+  "selector": {
+    "battery_type": {
+      "options": {
+        "alkaline": "Alkaline (Standard)",
+        "nimh": "Wiederaufladbare NiMH",
+        "custom": "Benutzerdefiniert"
       }
     }
   }

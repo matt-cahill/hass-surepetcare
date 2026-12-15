@@ -19,6 +19,7 @@ from homeassistant.const import (
     ATTR_UNIT_OF_MEASUREMENT,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
+    UnitOfElectricPotential,
     UnitOfMass,
     UnitOfVolume,
 )
@@ -35,6 +36,7 @@ from surepcio.enums import PetLocation, ProductId, TimelineEventType
 from surepcio.timeline import TimelineEvent
 
 from .const import (
+    BATTERY_COUNT,
     LOCATION_INSIDE,
     LOCATION_OUTSIDE,
     MANUAL_PROPERTIES,
@@ -48,7 +50,13 @@ from .entity import (
     SurePetCareBaseEntity,
     SurePetCareDescriptionMixin,
 )
-from .helper import bowl_target, get_device_options, has_second_bowl, serialize
+from .helper import (
+    battery_level,
+    bowl_target,
+    get_device_options,
+    has_second_bowl,
+    serialize,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -123,6 +131,15 @@ def fill_reading(
             total_target += target
         attributes[f"bowl_{index}_fill_percent"] = percent
     return (total_weight / total_target * 100 if total_target > 0 else None, attributes)
+
+
+def battery_voltage_extra(device: Any) -> dict[str, Any]:
+    voltage = device.status.battery
+    return {
+        "voltage_per_battery": (
+            round(voltage / BATTERY_COUNT, 3) if voltage is not None else None
+        )
+    }
 
 
 def weight_capacity_extra(device: Any) -> dict[str, Any]:
@@ -211,11 +228,24 @@ _device_fields = (
     ),
     SurePetCareSensorEntityDescription(
         key="battery_level",
-        value="battery_level",
+        value=lambda entity: battery_level(
+            entity.device, entity.coordinator.config_entry.options
+        ),
         device_class=SensorDeviceClass.BATTERY,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         native_unit_of_measurement="%",
+    ),
+    SurePetCareSensorEntityDescription(
+        key="battery_voltage",
+        translation_key="battery_voltage",
+        value="status.battery",
+        attributes=lambda entity: battery_voltage_extra(entity.device),
+        device_class=SensorDeviceClass.VOLTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        suggested_display_precision=2,
     ),
     SurePetCareSensorEntityDescription(
         key="rssi",
