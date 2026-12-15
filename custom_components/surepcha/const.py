@@ -1,5 +1,7 @@
 """ "Constants for the Sure Petcare integration."""
 
+from surepcio.const import BATT_VOLTAGE_FULL, BATT_VOLTAGE_LOW
+
 DOMAIN = "surepcha"
 
 CONF_EMAIL = "email"
@@ -31,3 +33,16 @@ DEVICES = "devices"
 NAME = "name"
 MANUAL_PROPERTIES = "manual_properties"
 HOUSEHOLD_ID = "household_id"
+OPTION_BATTERY = "battery"
+BATTERY_TYPE = "battery_type"
+BATTERY_VOLTAGE_FULL = "battery_voltage_full"
+BATTERY_VOLTAGE_EMPTY = "battery_voltage_empty"
+BATTERY_TYPE_ALKALINE = "alkaline"
+BATTERY_TYPE_NIMH = "nimh"
+BATTERY_TYPE_CUSTOM = "custom"
+# Per-cell (full, empty) voltages. Alkaline is the library's own scale.
+BATTERY_PRESETS = {
+    BATTERY_TYPE_ALKALINE: (BATT_VOLTAGE_FULL, BATT_VOLTAGE_LOW),
+    BATTERY_TYPE_NIMH: (1.4, 1.1),
+}
+BATTERY_COUNT = 4

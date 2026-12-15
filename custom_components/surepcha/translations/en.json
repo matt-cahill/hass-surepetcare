@@ -42,6 +42,14 @@
       "rssi": {
         "name": "RSSI"
       },
+      "battery_voltage": {
+        "name": "Battery Voltage",
+        "state_attributes": {
+          "voltage_per_battery": {
+            "name": "Voltage per battery"
+          }
+        }
+      },
       "bowl_weight": {
         "name": "Bowl {bowl} Weight"
       },
@@ -262,11 +270,13 @@
         "menu_options": {
           "manual_properties": "Manual properties",
           "timeline": "Household updates",
+          "battery": "Battery type",
           "devices": "Devices"
         },
         "menu_option_descriptions": {
           "manual_properties": "Set the fallback names used for manually updated pet position.",
           "timeline": "Configure how often devices and timeline events are refreshed together.",
+          "battery": "Choose the batteries you use so battery levels read correctly.",
           "devices": "Choose a device and configure its override settings."
         }
       },
@@ -285,6 +295,15 @@
           "timeline_polling_speed": "Household update interval (seconds)"
         }
       },
+      "battery": {
+        "title": "Battery type",
+        "description": "Battery levels are worked out from the voltage of each cell. Alkaline uses 1.6 V as full and 1.2 V as empty. Rechargeable NiMH uses 1.4 V as full and 1.1 V as empty. Choose Custom to set your own full and empty voltages per cell; they are used only with Custom.",
+        "data": {
+          "battery_type": "Battery type",
+          "battery_voltage_full": "Full voltage per cell",
+          "battery_voltage_empty": "Empty voltage per cell"
+        }
+      },
       "devices": {
         "title": "Choose device",
         "description": "Select the device you want to configure."
@@ -297,6 +316,18 @@
           "location_inside": "Inside location",
           "location_outside": "Outside location"
         }
+      }
+    },
+    "error": {
+      "invalid_battery_voltages": "The full voltage must be higher than the empty voltage."
+    }
+  },
+  "selector": {
+    "battery_type": {
+      "options": {
+        "alkaline": "Alkaline (default)",
+        "nimh": "Rechargeable NiMH",
+        "custom": "Custom"
       }
     }
   }

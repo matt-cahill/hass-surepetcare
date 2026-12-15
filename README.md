@@ -17,6 +17,7 @@
 * *Monitor*: Keep track of device status, food consumption, position and more.
 * *UI*: Customize pet locations instead of just inside/outside and give location custom names
 * *Tracking*: Track what the pet is doing and when and for how long.
+* *Batteries*: Choose alkaline, rechargeable NiMH or your own cell voltages under Configure → Battery type so battery levels read correctly. Each device also shows its battery voltage.
 * *Less with more*: Remove uncessery usage of apps and keep all at one place. 
 
 ## Issues

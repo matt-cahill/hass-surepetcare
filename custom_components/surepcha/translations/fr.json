@@ -42,6 +42,14 @@
       "rssi": {
         "name": "RSSI"
       },
+      "battery_voltage": {
+        "name": "Tension de la batterie",
+        "state_attributes": {
+          "voltage_per_battery": {
+            "name": "Tension par pile"
+          }
+        }
+      },
       "bowl_weight": {
         "name": "Poids de la gamelle {bowl}"
       },
@@ -262,11 +270,13 @@
         "menu_options": {
           "manual_properties": "Propriétés manuelles",
           "timeline": "Actualisation du foyer",
+          "battery": "Type de piles",
           "devices": "Appareils"
         },
         "menu_option_descriptions": {
           "manual_properties": "Définissez les noms utilisés pour la position de l’animal mise à jour manuellement.",
           "timeline": "Configurez la fréquence d’actualisation commune des appareils et de la chronologie.",
+          "battery": "Choisissez les piles utilisées pour que les niveaux de batterie soient corrects.",
           "devices": "Choisissez un appareil et configurez ses paramètres."
         }
       },
@@ -285,6 +295,15 @@
           "timeline_polling_speed": "Intervalle de mise à jour du foyer (secondes)"
         }
       },
+      "battery": {
+        "title": "Type de piles",
+        "description": "Le niveau de batterie est calculé à partir de la tension de chaque pile. Alcaline utilise 1,6 V comme pleine et 1,2 V comme vide. NiMH rechargeable utilise 1,4 V comme pleine et 1,1 V comme vide. Choisissez Personnalisé pour définir vos propres tensions par pile ; elles ne servent qu’avec Personnalisé.",
+        "data": {
+          "battery_type": "Type de piles",
+          "battery_voltage_full": "Tension pleine par pile",
+          "battery_voltage_empty": "Tension vide par pile"
+        }
+      },
       "devices": {
         "title": "Choisir un appareil",
         "description": "Sélectionnez l’appareil à configurer."
@@ -297,6 +316,18 @@
           "location_inside": "Lieu intérieur",
           "location_outside": "Lieu extérieur"
         }
+      }
+    },
+    "error": {
+      "invalid_battery_voltages": "La tension pleine doit être supérieure à la tension vide."
+    }
+  },
+  "selector": {
+    "battery_type": {
+      "options": {
+        "alkaline": "Alcaline (par défaut)",
+        "nimh": "NiMH rechargeable",
+        "custom": "Personnalisé"
       }
     }
   }

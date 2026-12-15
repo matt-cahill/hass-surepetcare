@@ -18,6 +18,12 @@ from custom_components.surepcha.config_flow import (
     device_config_schema,
 )
 from custom_components.surepcha.const import (
+    BATTERY_TYPE,
+    BATTERY_TYPE_ALKALINE,
+    BATTERY_TYPE_CUSTOM,
+    BATTERY_TYPE_NIMH,
+    BATTERY_VOLTAGE_EMPTY,
+    BATTERY_VOLTAGE_FULL,
     CLIENT_DEVICE_ID,
     CONF_EMAIL,
     CONF_PASSWORD,
@@ -28,6 +34,7 @@ from custom_components.surepcha.const import (
     LOCATION_OUTSIDE,
     MANUAL_PROPERTIES,
     NAME,
+    OPTION_BATTERY,
     OPTION_DEVICES,
     OPTION_PROPERTIES,
     OPTION_TIMELINE,
@@ -148,7 +155,12 @@ async def test_options_flow(hass: HomeAssistant, mock_config_entry):
     result = await flow.async_step_init()
     assert result["type"] == FlowResultType.MENU
     assert result["step_id"] == "init"
-    assert result["menu_options"] == ["manual_properties", "timeline", "devices"]
+    assert result["menu_options"] == [
+        "manual_properties",
+        "timeline",
+        "battery",
+        "devices",
+    ]
 
     result2 = await flow.async_step_manual_properties()
     assert result2["type"] == FlowResultType.FORM
@@ -385,7 +397,12 @@ async def test_options_flow_full(
     result = await flow.async_step_init()
     assert result["type"] == "menu"
     assert result["step_id"] == "init"
-    assert result["menu_options"] == ["manual_properties", "timeline", "devices"]
+    assert result["menu_options"] == [
+        "manual_properties",
+        "timeline",
+        "battery",
+        "devices",
+    ]
 
     assert helper_fetch_area_options(area_registry) == [
         {"value": "kitchen", "label": "Kitchen"},
@@ -1372,3 +1389,90 @@ def test_async_get_options_flow(mock_config_entry) -> None:
     """async_get_options_flow returns a SurePetCareOptionsFlow instance."""
     result = SurePetCareConfigFlow.async_get_options_flow(mock_config_entry)
     assert isinstance(result, SurePetCareOptionsFlow)
+
+
+@pytest.mark.usefixtures("mock_surepetcare_login_control", "enable_custom_integrations")
+async def test_options_flow_battery(hass: HomeAssistant, mock_config_entry):
+    """Battery type defaults to alkaline and custom voltages are validated."""
+    mock_config_entry.add_to_hass(hass)
+    flow = SurePetCareOptionsFlow(mock_config_entry)
+    flow.hass = hass
+
+    result = await flow.async_step_battery()
+    assert result["type"] == FlowResultType.FORM
+    assert result["step_id"] == "battery"
+    defaults = result["data_schema"]({})
+    assert defaults == {
+        BATTERY_TYPE: BATTERY_TYPE_ALKALINE,
+        BATTERY_VOLTAGE_FULL: 1.6,
+        BATTERY_VOLTAGE_EMPTY: 1.2,
+    }
+
+    result = await flow.async_step_battery(
+        {
+            BATTERY_TYPE: BATTERY_TYPE_NIMH,
+            **{k: v for k, v in defaults.items() if k != BATTERY_TYPE},
+        }
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert flow._options[OPTION_BATTERY] == {BATTERY_TYPE: BATTERY_TYPE_NIMH}
+
+    flow = SurePetCareOptionsFlow(mock_config_entry)
+    flow.hass = hass
+    result = await flow.async_step_battery(
+        {
+            BATTERY_TYPE: BATTERY_TYPE_CUSTOM,
+            BATTERY_VOLTAGE_FULL: 1.2,
+            BATTERY_VOLTAGE_EMPTY: 1.3,
+        }
+    )
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_battery_voltages"}
+    assert OPTION_BATTERY not in flow._options
+    assert result["data_schema"]({})[BATTERY_VOLTAGE_EMPTY] == 1.3
+
+    result = await flow.async_step_battery(
+        {
+            BATTERY_TYPE: BATTERY_TYPE_CUSTOM,
+            BATTERY_VOLTAGE_FULL: 1.45,
+            BATTERY_VOLTAGE_EMPTY: 1.15,
+        }
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert flow._options[OPTION_BATTERY] == {
+        BATTERY_TYPE: BATTERY_TYPE_CUSTOM,
+        BATTERY_VOLTAGE_FULL: 1.45,
+        BATTERY_VOLTAGE_EMPTY: 1.15,
+    }
+
+    flow = SurePetCareOptionsFlow(mock_config_entry)
+    flow._options[OPTION_BATTERY] = {
+        BATTERY_TYPE: BATTERY_TYPE_CUSTOM,
+        BATTERY_VOLTAGE_FULL: 1.45,
+        BATTERY_VOLTAGE_EMPTY: 1.15,
+    }
+    flow.hass = hass
+    result = await flow.async_step_battery()
+    assert result["data_schema"]({}) == flow._options[OPTION_BATTERY]
+
+
+async def test_options_menu_hides_battery_without_battery_devices(
+    hass: HomeAssistant,
+):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={TOKEN: "abc", CLIENT_DEVICE_ID: "123", HOUSEHOLD_ID: 1},
+        options={
+            OPTION_DEVICES: {
+                "1": {NAME: "Hub", PRODUCT_ID: ProductId.HUB},
+                "2": {NAME: "Pet", PRODUCT_ID: ProductId.PET},
+                "3": {NAME: "Unknown", PRODUCT_ID: 999},
+            },
+            OPTION_PROPERTIES: {},
+        },
+    )
+    entry.add_to_hass(hass)
+    flow = SurePetCareOptionsFlow(entry)
+    flow.hass = hass
+    result = await flow.async_step_init()
+    assert result["menu_options"] == ["timeline"]

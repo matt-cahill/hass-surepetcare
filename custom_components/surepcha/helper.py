@@ -1,6 +1,6 @@
 """Shared Home Assistant integration helpers."""
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from enum import Enum
 from typing import Any
@@ -16,7 +16,17 @@ from surepcio.enums import BowlType
 from surepcio.security.exceptions import ApiError, AuthenticationError
 from surepcio.timeline import TimelineEvent
 
-from .const import DOMAIN, OPTION_DEVICES
+from .const import (
+    BATTERY_PRESETS,
+    BATTERY_TYPE,
+    BATTERY_TYPE_ALKALINE,
+    BATTERY_TYPE_CUSTOM,
+    BATTERY_VOLTAGE_EMPTY,
+    BATTERY_VOLTAGE_FULL,
+    DOMAIN,
+    OPTION_BATTERY,
+    OPTION_DEVICES,
+)
 
 
 def iter_device_events(
@@ -50,6 +60,33 @@ def bowl_target(device: Any, index: int) -> float | None:
         settings[index] if settings is not None and index < len(settings) else None
     )
     return setting.target if setting is not None else None
+
+
+def battery_voltages(options: Mapping[str, Any]) -> tuple[float, float] | None:
+    """Return the configured per-cell (full, empty) voltages.
+
+    None means the library's default alkaline scale applies.
+    """
+    battery = options.get(OPTION_BATTERY) or {}
+    battery_type = battery.get(BATTERY_TYPE, BATTERY_TYPE_ALKALINE)
+    if battery_type == BATTERY_TYPE_ALKALINE:
+        return None
+    if battery_type == BATTERY_TYPE_CUSTOM:
+        full = battery.get(BATTERY_VOLTAGE_FULL)
+        empty = battery.get(BATTERY_VOLTAGE_EMPTY)
+        if full is None or empty is None or full <= empty:
+            return None
+        return float(full), float(empty)
+    return BATTERY_PRESETS.get(battery_type)
+
+
+def battery_level(device: Any, options: Mapping[str, Any]) -> int | None:
+    """Return the device battery percentage on the configured voltage scale."""
+    voltages = battery_voltages(options)
+    if voltages is None:
+        return device.battery_level
+    full, empty = voltages
+    return device.calculate_battery_level(voltage_full=full, voltage_low=empty)
 
 
 @contextmanager

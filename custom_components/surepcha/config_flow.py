@@ -12,12 +12,27 @@ from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_TOKEN
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers.device_registry import callback
-from homeassistant.helpers.selector import AreaSelector
+from homeassistant.helpers.selector import (
+    AreaSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 from surepcio import Household, SurePetcareClient, get_device_features
 from surepcio.enums import ProductId
 from surepcio.security.exceptions import ApiError, AuthenticationError
 
 from .const import (
+    BATTERY_PRESETS,
+    BATTERY_TYPE,
+    BATTERY_TYPE_ALKALINE,
+    BATTERY_TYPE_CUSTOM,
+    BATTERY_TYPE_NIMH,
+    BATTERY_VOLTAGE_EMPTY,
+    BATTERY_VOLTAGE_FULL,
     CLIENT_DEVICE_ID,
     DOMAIN,
     ENTRY_ID,
@@ -26,6 +41,7 @@ from .const import (
     LOCATION_OUTSIDE,
     MANUAL_PROPERTIES,
     NAME,
+    OPTION_BATTERY,
     OPTION_DEVICES,
     OPTION_PROPERTIES,
     OPTION_TIMELINE,
@@ -46,6 +62,44 @@ TIMELINE_CONFIG_SCHEMA = {
         int, vol.Range(min=5, max=86400)
     )
 }
+
+_CELL_VOLTAGE_SELECTOR = NumberSelector(
+    NumberSelectorConfig(
+        min=0.5,
+        max=2.0,
+        step=0.01,
+        mode=NumberSelectorMode.BOX,
+        unit_of_measurement="V",
+    )
+)
+BATTERY_CONFIG_SCHEMA = {
+    vol.Required(BATTERY_TYPE, default=BATTERY_TYPE_ALKALINE): SelectSelector(
+        SelectSelectorConfig(
+            options=[BATTERY_TYPE_ALKALINE, BATTERY_TYPE_NIMH, BATTERY_TYPE_CUSTOM],
+            mode=SelectSelectorMode.LIST,
+            translation_key=BATTERY_TYPE,
+        )
+    ),
+    vol.Optional(
+        BATTERY_VOLTAGE_FULL, default=BATTERY_PRESETS[BATTERY_TYPE_ALKALINE][0]
+    ): _CELL_VOLTAGE_SELECTOR,
+    vol.Optional(
+        BATTERY_VOLTAGE_EMPTY, default=BATTERY_PRESETS[BATTERY_TYPE_ALKALINE][1]
+    ): _CELL_VOLTAGE_SELECTOR,
+}
+_NON_BATTERY_PRODUCTS = (ProductId.PET, ProductId.HUB)
+
+
+def _has_battery_device(devices: dict[str, dict[str, Any]]) -> bool:
+    """Whether any configured device runs on batteries."""
+    for device in devices.values():
+        try:
+            product = ProductId(device.get(PRODUCT_ID))
+        except TypeError, ValueError:
+            continue
+        if product not in _NON_BATTERY_PRODUCTS:
+            return True
+    return False
 
 
 def device_config_schema(product_id: int | str | None) -> dict[Any, Any]:
@@ -385,6 +439,8 @@ class SurePetCareOptionsFlow(config_entries.OptionsFlowWithReload):
             for device in self._options[OPTION_DEVICES].values()
         ):
             menu_options.insert(0, "manual_properties")
+        if _has_battery_device(self._options[OPTION_DEVICES]):
+            menu_options.append("battery")
         if any(
             device_config_schema(device.get(PRODUCT_ID))
             for device in self._options[OPTION_DEVICES].values()
@@ -433,6 +489,38 @@ class SurePetCareOptionsFlow(config_entries.OptionsFlowWithReload):
         return self.async_show_form(
             step_id="timeline",
             data_schema=vol.Schema(timeline_form_schema),
+        )
+
+    async def async_step_battery(self, user_input: dict[str, Any] | None = None):
+        """Configure the battery voltage scale used for battery levels."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            battery_type = user_input[BATTERY_TYPE]
+            battery: dict[str, Any] = {BATTERY_TYPE: battery_type}
+            if battery_type == BATTERY_TYPE_CUSTOM:
+                full = user_input.get(BATTERY_VOLTAGE_FULL)
+                empty = user_input.get(BATTERY_VOLTAGE_EMPTY)
+                if full is None or empty is None or full <= empty:
+                    errors["base"] = "invalid_battery_voltages"
+                else:
+                    battery[BATTERY_VOLTAGE_FULL] = full
+                    battery[BATTERY_VOLTAGE_EMPTY] = empty
+            if not errors:
+                self._options[OPTION_BATTERY] = battery
+                return self.async_create_entry(title="", data=self._options)
+
+        battery_options = (
+            user_input
+            if user_input is not None
+            else self._options.get(OPTION_BATTERY, {})
+        )
+        battery_form_schema, _ = _build_schema_and_defaults(
+            BATTERY_CONFIG_SCHEMA, battery_options
+        )
+        return self.async_show_form(
+            step_id="battery",
+            data_schema=vol.Schema(battery_form_schema),
+            errors=errors,
         )
 
     async def async_step_devices(self, user_input: dict[str, Any] | None = None):
