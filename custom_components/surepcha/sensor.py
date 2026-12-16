@@ -321,6 +321,7 @@ SENSOR_FIELDS: dict[ProductId, tuple[SurePetCareSensorEntityDescription, ...]] =
             key="bowl_volume",
             translation_key="bowl_volume",
             device_class=SensorDeviceClass.VOLUME_STORAGE,
+            state_class=SensorStateClass.MEASUREMENT,
             timeline_events=_poseidon_events,
             value=poseidon_volume,
             native_unit_of_measurement=UnitOfVolume.MILLILITERS,
